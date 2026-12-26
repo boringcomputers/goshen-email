@@ -24,6 +24,14 @@ test('invalid values, flags and missing idempotency keys fail locally', async ()
     ['inboxes', 'create', '--unknown', 'x'],
   ]) { const result = await cli(args); assert.equal(result.code, 1); assert.equal(result.calls, 0); assert.equal(result.output.length, 0) }
 })
+test('accepts flag values that start with -- when they are not flags', async () => {
+  const body = await cli(['messages', 'send', '--inbox-id', 'me@example.com', '--to', 'you@example.net', '--text', '-- \nSent by my agent', '--idempotency-key', 'stable', '--dry-run'])
+  assert.equal(body.code, 0); assert.equal(JSON.parse(JSON.parse(body.output[0]).body).text, '-- \nSent by my agent')
+  const subject = await cli(['messages', 'send', '--inbox-id', 'me@example.com', '--to', 'you@example.net', '--subject', '-- draft --', '--text', 'x', '--idempotency-key', 'stable', '--dry-run'])
+  assert.equal(subject.code, 0); assert.equal(JSON.parse(JSON.parse(subject.output[0]).body).subject, '-- draft --')
+  const missing = await cli(['messages', 'send', '--inbox-id', 'me@example.com', '--to', 'you@example.net', '--subject', '--text', 'hi'])
+  assert.equal(missing.code, 1); assert.match(missing.errors[0], /Missing value for --subject/)
+})
 test('accepts JSON stdin and writes machine-readable output', async () => {
   const result = await cli(['inboxes', 'list', '--json', '-'], '{}')
   assert.equal(result.code, 0); assert.deepEqual(JSON.parse(result.output[0]), { inboxes: [] }); assert.equal(result.calls, 1)

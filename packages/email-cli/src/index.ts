@@ -20,12 +20,14 @@ export async function run(argv: string[], io: { env: Record<string, string | und
     if (argv.includes("--schema")) { io.out(JSON.stringify(definition)); return 0 }
     const input: Record<string, unknown> = Object.create(null), options: Record<string, string | boolean> = {}
     const properties = definition.inputSchema.properties as Record<string, { type?: string | readonly string[]; anyOf?: readonly { type?: string }[] }>
+    const flagName = (key: string) => "--" + key.replace(/[A-Z]/g, char => `-${char.toLowerCase()}`)
+    const knownFlags = new Set(["--dry-run", "--json", "--base-url", "--schema", "--help", "--version", ...Object.keys(properties).map(flagName)])
     for (let i = 2; i < argv.length; i++) {
       const flag = argv[i]!
       if (["--dry-run"].includes(flag)) { options[flag] = true; continue }
       if (!flag.startsWith("--")) throw new Error(`Unexpected argument: ${flag}`)
       const value = argv[++i]
-      if (value === undefined || value.startsWith("--")) throw new Error(`Missing value for ${flag}`)
+      if (value === undefined || knownFlags.has(value)) throw new Error(`Missing value for ${flag}`)
       if (flag === "--base-url") { options[flag] = value; continue }
       if (flag === "--json") {
         let data: unknown
